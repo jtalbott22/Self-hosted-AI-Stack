@@ -626,6 +626,8 @@ services:
       - --cookie-expire=720h          # a sign-in lasts 30 days, then Google sign-in again
       - --request-logging=false       # nginx asks about every request; keep the log for sign-ins
       - --set-xauthrequest=true       # tells nginx who signed in (for saved chats)
+      - --skip-jwt-bearer-tokens=true   # accept the CarDeck app's Google ID tokens
+      - --extra-jwt-issuers=https://accounts.google.com=${AVATAR_IOS_CLIENT_ID:?set in .env}
     environment:
       OAUTH2_PROXY_CLIENT_ID: ${AVATAR_GOOGLE_CLIENT_ID:-}
       OAUTH2_PROXY_CLIENT_SECRET: ${AVATAR_GOOGLE_CLIENT_SECRET:-}

@@ -349,6 +349,16 @@ Instead of a password, the public page can ask for a Google sign-in and let in o
 
 A sign-in lasts 30 days, then asks for Google again. It isn't refreshed with Google in between: oauth2-proxy's refresh runs inside the request ([oauth2-proxy#3586](https://github.com/oauth2-proxy/oauth2-proxy/issues/3586)), and on v7.15 it hung until the browser gave up, stalling every signed-in request. Removing an address from `allowed-emails.txt` still locks it out at once. A home-screen copy of the page keeps its own cookies, so it asks once by itself. `/avatar/oauth2/sign_out` signs out; `docker logs -f avatar-signin` shows sign-ins and refused accounts. With no password left, authgate (below) has nothing to guard on that page.
 
+### CarDeck app
+
+The CarDeck iPhone app can use the public address too. It signs in with Google itself (OAuth with PKCE) and sends its Google ID token in a `cardeck_token` cookie. nginx copies that cookie into the `Authorization` header of its question to `avatar-signin`, which checks Google's signature, the expiry, that the token was issued to your iOS client ID, and `allowed-emails.txt`. The browser sign-in is unchanged.
+
+1. In the Google Cloud console, create a second OAuth client ID, of type iOS, and put it in `.env` as `AVATAR_IOS_CLIENT_ID`. It isn't a secret. `docker compose` stops with "set in .env" without it; if you don't use the app, remove `--skip-jwt-bearer-tokens` and `--extra-jwt-issuers` from `avatar-signin`.
+2. Put the same ID in `location = /avatar/cardeck.json`, which the app reads before signing in, and add the `map` for `$cardeck_auth` (all in `avatar/nginx-google-signin.conf`).
+3. `docker compose up -d avatar-signin`, then reload nginx.
+
+A refused token shows up in `docker logs avatar-signin` as `unable to verify bearer token`, and the request goes to the Google sign-in as usual.
+
 ### Saved chats
 
 The chat bubble next to the mute button (top left) opens **Chats**: every conversation is saved on your server after each exchange, and you can open one to carry on where you left off (the model remembers it too), start a new chat, delete one (tap the bin, then Delete), or delete them all. "Save my chats" turns saving off for that browser. The page starts a new chat each time it opens.
